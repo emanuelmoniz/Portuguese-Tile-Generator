@@ -240,6 +240,7 @@
           $('stage').setAttribute('aria-busy', 'false');
           $('generate').disabled = $('importBtn').disabled = false;
           $('open3d').disabled = !tile;
+          syncCornerMax();
           validate();
         }
       }, 0);
@@ -249,6 +250,7 @@
   function clearAll() {
     tile = lastGenerated = null;
     $('params').reset();
+    syncCornerMax();
     syncRows();
     renderReport();
     setButtons();
@@ -257,11 +259,19 @@
   // ---- 3D ----
   function validate3d() {
     var e = parseFloat($('emboss').value), p = parseFloat($('plate').value);
-    delete errors.emboss; delete errors.plate;
+    var c = parseFloat($('corner').value), sz = (tile && tile.report.sizeMm) || parseFloat($('size').value) || 100;
+    delete errors.emboss; delete errors.plate; delete errors.corner;
     if (!(e >= 0 && e <= 5)) errors.emboss = ['errEmboss'];
     if (!(p >= 1 && p <= 10)) errors.plate = ['errPlate'];
+    if (!(c >= 0 && c <= sz / 2)) errors.corner = ['errCorner', sz / 2];
     showErrors();
-    return errors.emboss || errors.plate ? null : { emboss: e, plate: p };
+    return errors.emboss || errors.plate || errors.corner ? null : { emboss: e, plate: p, corner: c };
+  }
+
+  function syncCornerMax() {
+    var sz = (tile && tile.report.sizeMm) || parseFloat($('size').value) || 100, el = $('corner');
+    el.max = sz / 2;
+    if (parseFloat(el.value) > sz / 2) el.value = sz / 2;
   }
 
   function gen3mf() {
@@ -368,7 +378,8 @@
   $('clear').onclick = clearAll;
   $('saveSvg').onclick = function () { save(new Blob([tile.svg], { type: 'image/svg+xml' }), 'svg'); };
   $('savePng').onclick = function () { var n = baseName(tile); $('preview').toBlob(function (b) { save(b, 'png', n); }, 'image/png'); };
-  ['emboss', 'plate'].forEach(function (id) { $(id).addEventListener('input', validate3d); });
+  ['emboss', 'plate', 'corner'].forEach(function (id) { $(id).addEventListener('input', validate3d); });
+  $('size').addEventListener('input', function () { syncCornerMax(); validate3d(); });
   $('open3d').onclick = gen3mf;
   $('tab2d').onclick = function () { view('2d'); };
   $('tab3d').onclick = function () { view('3d'); };
@@ -395,5 +406,5 @@
   // Footer initialization
   var d = new Date();
   $('footerDate').textContent = d.getFullYear();
-  $('footerVersion').textContent = 'v3.3.1';
+  $('footerVersion').textContent = 'v3.4.0';
 })();

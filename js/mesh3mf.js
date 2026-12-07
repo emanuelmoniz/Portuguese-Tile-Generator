@@ -1,6 +1,6 @@
 // 3D (plan.md section 2 "3D"): clipper polygons-with-holes -> closed prisms (earcut caps + side walls),
 // emboss / inlay layout, 3MF writer (core basematerials + Bambu/Orca extruder metadata).
-// build(groups, sizeMm, {emboss, plate}) -> parts [{name, extruder, mesh}]   mesh = {v: [x,y,z,...], t: [a,b,c,...], vol}
+// build(groups, sizeMm, {emboss, plate, corner}) -> parts [{name, extruder, mesh}]   mesh = {v: [x,y,z,...], t: [a,b,c,...], vol}
 //   emboss > 0: base slab (plate) + one prism of `emboss` mm per raised color on top.
 //   emboss = 0: inlay, base slab (plate - INLAY) + perforated base layer + colors INLAY mm thick, flush with the top.
 // write3mf(parts, colors, sizeMm) -> Uint8Array.   inspect(mesh) -> {bad, vol, tris} (bad = edges not used once each way)
@@ -11,15 +11,19 @@ var Mesh3mf = (function () {
       FF = node ? require('../vendor/fflate.min.js') : window.fflate;
   var SC = CK.SC, CORNER = 1, INLAY = 0.6, STEPS = 8, CLEAN = 0.01, DUST = 0.002; // mm, mm2
 
-  function rrect(size) { // tile outline with CORNER mm rounded corners, clipper ints
-    var s = size * SC, r = CORNER * SC, p = [];
+  function rrect(size, corner) { // tile outline with `corner` mm rounded corners (default CORNER), clipper ints
+    var s = size * SC, rmm = corner === undefined ? CORNER : corner, r = Math.min(rmm * SC, s / 2), p = [];
+    if (!(r > 0)) return [[{ X: 0, Y: 0 }, { X: s, Y: 0 }, { X: s, Y: s }, { X: 0, Y: s }]]; // sharp square
     [[s - r, r, -90], [s - r, s - r, 0], [r, s - r, 90], [r, r, 180]].forEach(function (c) {
       for (var i = 0; i <= STEPS; i++) {
         var a = (c[2] + 90 * i / STEPS) * Math.PI / 180;
         p.push({ X: Math.round(c[0] + r * Math.cos(a)), Y: Math.round(c[1] + r * Math.sin(a)) });
       }
     });
-    return [p];
+    var q0 = []; // drop repeated seam points (r = s/2: the four arcs share one circle)
+    p.forEach(function (q) { if (!q0.length || q.X !== q0[q0.length - 1].X || q.Y !== q0[q0.length - 1].Y) q0.push(q); });
+    while (q0.length > 1 && q0[0].X === q0[q0.length - 1].X && q0[0].Y === q0[q0.length - 1].Y) q0.pop();
+    return [q0];
   }
 
   function polys(paths, strict) { // clipper paths -> [{outer, holes}]
@@ -115,7 +119,7 @@ var Mesh3mf = (function () {
   function clean(p) { return CK.offset(CK.offset(CK.offset(CK.offset(p, CLEAN), -CLEAN), -CLEAN), CLEAN); }
 
   function build(groups, sizeMm, o) {
-    var T = o.plate, E = o.emboss, R = rrect(sizeMm), taken = [], cols = [], parts = [], top = E > 0 ? T : T - INLAY, z1 = E > 0 ? T + E : T;
+    var T = o.plate, E = o.emboss, R = rrect(sizeMm, o.corner), taken = [], cols = [], parts = [], top = E > 0 ? T : T - INLAY, z1 = E > 0 ? T + E : T;
     groups.forEach(function (g) { // clip to the tile, remove overlaps between colors (earlier color wins)
       var p = CK.exec(CL.ClipType.ctDifference, CK.exec(CL.ClipType.ctIntersection, CK.unionOf(g), R), taken);
       p = clean(p);

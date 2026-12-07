@@ -44,7 +44,7 @@ and turns them into a multi-color 3MF for 3D printing.
 
 ### 3D params (inline section of the params panel)
 - Emboss 0-5 mm (0 = inlay: fixed depth 0.6 mm, flush with the top). Plate thickness 1-10 mm.
-- Corner radius fixed at 1 mm.
+- Corner radius: user-settable in the 3D parameters section (default 1 mm, 0 = sharp, max half the tile size; v3.4.0).
 - Output 3MF: one object, one part per color; core-spec `basematerials` displaycolor per part
   + Bambu/Orca extruder metadata (other slicers ignore it). Base = slab (+ perforated top layer when inlay).
 - Every mesh must be watertight (each edge used exactly twice) with positive volume.
