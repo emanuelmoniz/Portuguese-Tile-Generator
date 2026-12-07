@@ -177,3 +177,8 @@ Keep footer version and changelog synchronized. See CLAUDE.md "Maintenance" for 
 ## [3.3.1] – 2026-10-03
 
 - [2026-10-03] 3MF-ready info line moved into the report panel. [d2ff723](https://github.com/emanuelmoniz/Portuguese-Tile-Generator/commit/d2ff723)
+
+## [3.4.0] – 2026-12-07
+
+- Corner radius parameter in the 3D parameters section: the 3MF tile outline corner radius, default 1 mm, 0 = sharp corners, max = half the tile size (follows the applied tile). EN + PT.
+- [2026-12-07] v3.4.0: user-settable corner radius for the 3MF. [fd2dccc](https://github.com/emanuelmoniz/Portuguese-Tile-Generator/commit/fd2dccc)
